@@ -4,7 +4,7 @@
 
 <div dir="rtl">
 
-**ME.Copilot** یک چارچوب دستیار هوش مصنوعی (AI Copilot) مستقل از میزبان و با اولویت امنیت برای برنامه‌های **.NET 8**، **ASP.NET Core** و **Blazor** است. این پروژه قراردادهای تبادل داده، هماهنگ‌کننده (Orchestrator)، اندپوینت‌های ASP.NET Core و استریم SignalR، و رابط کاربری Blazor را در چهار کتابخانه مجزا تفکیک می‌کند تا تیم‌های نرم‌افزاری بتوانند یک کوپایلت استریم‌شونده، چندمستأجره (multi-tenant) و مجهز به فراخوانی ابزار، بلوک‌های بصری تایپ‌شده و تأیید دومرحله‌ای عملیات نوشتن (HITL) را در برنامه‌های خود ادغام کنند.
+**ME.Copilot** یک چارچوب دستیار هوش مصنوعی (AI Copilot) مستقل از میزبان و با اولویت امنیت برای برنامه‌های **.NET 10**، **ASP.NET Core** و **Blazor** است. این پروژه قراردادهای تبادل داده، هماهنگ‌کننده (Orchestrator)، اندپوینت‌های ASP.NET Core و استریم SignalR، و رابط کاربری Blazor را در چهار کتابخانه مجزا تفکیک می‌کند تا تیم‌های نرم‌افزاری بتوانند یک کوپایلت استریم‌شونده، چندمستأجره (multi-tenant) و مجهز به فراخوانی ابزار، بلوک‌های بصری تایپ‌شده و تأیید دومرحله‌ای عملیات نوشتن (HITL) را در برنامه‌های خود ادغام کنند.
 
 ![پنل کنارصفحه ME.Copilot در داشبورد دمو که پاسخ استریم‌شده Markdown را همراه با نوار KPI، نمودار میله‌ای و لینک‌های ناوبری نمایش می‌دهد](docs/screenshots/dashboard-copilot.png)
 *پنل متصل به کنار صفحه در اپلیکیشن دمو (`samples/ME.Copilot.Demo`) که خلاصه استریم‌شده را به همراه کامپوننت‌های `KpiStripBlock`، `ChartBlock` و `LinkListBlock` با استفاده از ترنسپورت داخلی بدون نیاز به کلید API نمایش می‌دهد.*
@@ -18,7 +18,7 @@
   - حذف خودکار اطلاعات حساس (`SecretRedactor`) از پیام‌های ورودی کاربر و خروجی ابزارها؛ شامل هدرهای `Authorization`/`Cookie`، اسرار در query string و JSON، توکن‌های Bearer، JWT، پیشوند کلیدهای متداول ارائه‌دهندگان و الگوهای سفارشی میزبان (`extraPatterns`).
   - جداسازی داده‌های غیرقابل‌اعتماد برای مقابله با prompt injection (`PromptSafetyWrapper.WrapUntrusted`) و پاک‌سازی نام فایل‌های دانلودی (`PromptSafetyWrapper.SanitizeFileName`).
   - فیلتر کردن ابزارها و عملیات بر اساس قابلیت‌ها (`ICopilotPolicy` و `ICopilotActionExecutor.RequiredCapability`).
-  - جداسازی پروفایل‌ها با تزریق وابستگی کلیددار در .NET 8 (`AddCopilotProfile`).
+  - جداسازی پروفایل‌ها با تزریق وابستگی کلیددار در .NET 10 (`AddCopilotProfile`).
 - **رابط کاربری آماده Blazor و بومی‌سازی دوزبانه**: شامل `CopilotShell` با دو حالت پنجره شناور و پنل کنارصفحه قابل تغییر اندازه، تاریخچه گفتگو با جست‌وجو و صفحه‌بندی سمت سرور (`CopilotHistoryView`)، برچسب صفحه و پیشنهادهای متنی وابسته به مسیر (`PageLabelResolver`، `SuggestedPromptsResolver`)، قالب‌بندی با متغیرهای CSS (`copilot.css`)، پشتیبانی کامل RTL/LTR و رشته‌های پیش‌فرض انگلیسی و فارسی (`CopilotStrings.English`، `CopilotStrings.Persian`).
 - **مبدل و تحلیل‌گر بازه تاریخ جلالی**: شامل کلاس `JalaliDateRangeParser` در `ME.Copilot.Core` برای پردازش تاریخ‌های شمسی/جلالی در کنار زمان‌های ISO.
 
@@ -57,7 +57,7 @@
 
 ```text
 ME.Copilot.slnx
-├── Directory.Build.props                # Shared net8.0, Nullable, TreatWarningsAsErrors, lock files
+├── Directory.Build.props                # Shared net10.0, Nullable, TreatWarningsAsErrors, lock files
 ├── src/
 │   ├── ME.Copilot.Contracts/            # Wire DTOs, stream events, page context, visual block types
 │   ├── ME.Copilot.Core/                 # CopilotOrchestrator, host abstractions, security, Jalali dates
@@ -80,16 +80,16 @@ ME.Copilot.slnx
 
 | لایه | فناوری |
 | --- | --- |
-| زمان اجرا و زبان | .NET 8 (`net8.0`)، C# (`latest`، `Nullable` فعال، `TreatWarningsAsErrors`) |
-| میزبان بک‌اند | ASP.NET Core Minimal APIs و SignalR (`Microsoft.AspNetCore.App`) |
-| کتابخانه فرانت‌اند | Blazor Razor Class Library (`Microsoft.AspNetCore.Components.Web`، `Microsoft.AspNetCore.SignalR.Client`) |
+| زمان اجرا و زبان | .NET 10 (`net10.0`)، C# (`latest`، `Nullable` فعال، `TreatWarningsAsErrors`) |
+| هسته و میزبان بک‌اند | `Microsoft.Extensions.Logging.Abstractions` 10.0.16، ASP.NET Core Minimal APIs و SignalR (`Microsoft.AspNetCore.App`) |
+| کتابخانه فرانت‌اند | Blazor Razor Class Library (`Microsoft.AspNetCore.Components.Web` 10.0.16، `Microsoft.AspNetCore.SignalR.Client` 10.0.16) |
 | اپلیکیشن دمو | ASP.NET Core Blazor Web App (`InteractiveServer`) با ذخیره‌ساز درون‌حافظه‌ای و ترنسپورت دوحالته LLM |
 | آزمون‌ها | xUnit (`xunit` 2.9.3، `Microsoft.NET.Test.Sdk` 17.14.1) |
 | خودکارسازی تصاویر | `playwright-core` (ابزار صرفاً توسعه‌ای در مسیر `scripts/screenshots/`) |
 
 ## پیش‌نیازها
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (تأییدشده با .NET SDK `10.0.401` با هدف `net8.0`)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (تأییدشده با .NET SDK `10.0.401` با هدف `net10.0`)
 - اختیاری (فقط برای تولید مجدد تصاویر README): Node.js و npm (تأییدشده با Node `v24.24.0` و npm `11.21.3`) به‌علاوه مرورگر Chromium (نصب‌شده توسط Playwright یا نسخه محلی موجود).
 
 ## شروع سریع

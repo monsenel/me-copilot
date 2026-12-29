@@ -266,10 +266,8 @@ public sealed class DemoLlmTransport : ICopilotLlmTransport
 
         var pendingToolCalls = new Dictionary<int, (string Id, string Name, StringBuilder Args)>();
 
-        while (!reader.EndOfStream)
+        while (await reader.ReadLineAsync(ct) is { } line)
         {
-            ct.ThrowIfCancellationRequested();
-            var line = await reader.ReadLineAsync(ct);
             if (string.IsNullOrWhiteSpace(line) || !line.StartsWith("data:", StringComparison.Ordinal))
                 continue;
 

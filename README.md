@@ -2,7 +2,7 @@
 
 English | [فارسی](README.fa.md)
 
-**ME.Copilot** is a host-agnostic, security-first AI Copilot framework for **.NET 8**, **ASP.NET Core**, and **Blazor** applications. It separates wire contracts, orchestration, ASP.NET Core endpoints/SignalR streaming, and Blazor UI into four decoupled libraries so application teams can embed a streaming, tool-calling, multi-tenant Copilot with strongly-typed visual blocks and two-phase human-in-the-loop (HITL) write actions.
+**ME.Copilot** is a host-agnostic, security-first AI Copilot framework for **.NET 10**, **ASP.NET Core**, and **Blazor** applications. It separates wire contracts, orchestration, ASP.NET Core endpoints/SignalR streaming, and Blazor UI into four decoupled libraries so application teams can embed a streaming, tool-calling, multi-tenant Copilot with strongly-typed visual blocks and two-phase human-in-the-loop (HITL) write actions.
 
 ![ME.Copilot docked side panel on the demo dashboard showing a streamed Markdown response alongside KPI strip, bar chart, and navigation link blocks](docs/screenshots/dashboard-copilot.png)
 *Docked Copilot panel on the standalone demo dashboard (`samples/ME.Copilot.Demo`), rendering a streamed summary together with `KpiStripBlock`, `ChartBlock`, and `LinkListBlock` components using the built-in zero-key transport.*
@@ -16,7 +16,7 @@ English | [فارسی](README.fa.md)
   - Automatic secret redaction (`SecretRedactor`) on incoming user messages and outgoing tool results, covering `Authorization`/`Cookie` headers, query/JSON secrets, bearer tokens, JWTs, common provider key prefixes, and optional host `extraPatterns`.
   - Prompt-injection isolation (`PromptSafetyWrapper.WrapUntrusted`) and download filename sanitization (`PromptSafetyWrapper.SanitizeFileName`).
   - Capability-based tool and action filtering (`ICopilotPolicy`, `ICopilotActionExecutor.RequiredCapability`).
-  - Profile-isolated .NET 8 keyed dependency injection (`AddCopilotProfile`).
+  - Profile-isolated .NET 10 keyed dependency injection (`AddCopilotProfile`).
 - **Ready-to-use Blazor UI & bilingual localization**: Includes `CopilotShell` with floating compact and resizable docked side-panel modes, server-paginated and searchable conversation history (`CopilotHistoryView`), context-aware page labels and suggested prompts (`PageLabelResolver`, `SuggestedPromptsResolver`), CSS token theming (`copilot.css`), full RTL/LTR switching, and built-in English and Persian strings (`CopilotStrings.English`, `CopilotStrings.Persian`).
 - **Jalali date range helper**: Includes `JalaliDateRangeParser` in `ME.Copilot.Core` for parsing Persian/Jalali dates alongside ISO timestamps.
 
@@ -53,7 +53,7 @@ All screenshots below are captured directly from the local `samples/ME.Copilot.D
 
 ```text
 ME.Copilot.slnx
-├── Directory.Build.props                # Shared net8.0, Nullable, TreatWarningsAsErrors, lock files
+├── Directory.Build.props                # Shared net10.0, Nullable, TreatWarningsAsErrors, lock files
 ├── src/
 │   ├── ME.Copilot.Contracts/            # Wire DTOs, stream events, page context, visual block types
 │   ├── ME.Copilot.Core/                 # CopilotOrchestrator, host abstractions, security, Jalali dates
@@ -74,16 +74,16 @@ ME.Copilot.slnx
 
 | Layer | Technology |
 | --- | --- |
-| Runtime & Language | .NET 8 (`net8.0`), C# (`latest`, `Nullable` enabled, `TreatWarningsAsErrors`) |
-| Backend Host | ASP.NET Core Minimal APIs & SignalR (`Microsoft.AspNetCore.App`) |
-| Frontend Library | Blazor Razor Class Library (`Microsoft.AspNetCore.Components.Web`, `Microsoft.AspNetCore.SignalR.Client`) |
+| Runtime & Language | .NET 10 (`net10.0`), C# (`latest`, `Nullable` enabled, `TreatWarningsAsErrors`) |
+| Core & Backend Host | `Microsoft.Extensions.Logging.Abstractions` 10.0.16, ASP.NET Core Minimal APIs & SignalR (`Microsoft.AspNetCore.App`) |
+| Frontend Library | Blazor Razor Class Library (`Microsoft.AspNetCore.Components.Web` 10.0.16, `Microsoft.AspNetCore.SignalR.Client` 10.0.16) |
 | Demo App | ASP.NET Core Blazor Web App (`InteractiveServer`) with in-memory store & dual-mode LLM transport |
 | Tests | xUnit (`xunit` 2.9.3, `Microsoft.NET.Test.Sdk` 17.14.1) |
 | Screenshot Automation | `playwright-core` (dev-only helper under `scripts/screenshots/`) |
 
 ## Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (verified with .NET SDK `10.0.401` targeting `net8.0`)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (verified with .NET SDK `10.0.401` targeting `net10.0`)
 - Optional, for refreshing README screenshots only: Node.js & npm (verified with Node `v24.24.0` and npm `11.21.3`) plus Chromium (either Playwright-installed or an existing local Chromium binary).
 
 ## Quick Start

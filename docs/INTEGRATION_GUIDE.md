@@ -1,8 +1,8 @@
 # ME.Copilot Integration Guide
 
-This guide explains how to integrate **ME.Copilot** into any **ASP.NET Core (.NET 8) + Blazor** application (or any custom frontend communicating over HTTP + SignalR). It is structured for both **human developers** and **AI coding agents** performing automated integration.
+This guide explains how to integrate **ME.Copilot** into any **ASP.NET Core (.NET 10) + Blazor** application (or any custom frontend communicating over HTTP + SignalR). It is structured for both **human developers** and **AI coding agents** performing automated integration.
 
-> **Working Reference Implementation:** See [`samples/ME.Copilot.Demo`](../samples/ME.Copilot.Demo) for a complete, minimal single-process integration (`DemoCopilotProfile`, `InMemoryCopilotStore`, `DemoPrincipalResolver`, `DemoCopilotPolicy`, `DemoAuditSink`, `DemoLlmTransport`, and 4 domain `ICopilotTool` implementations) runnable via `dotnet run --project samples/ME.Copilot.Demo`.
+> **Working Reference Implementation:** See [`samples/ME.Copilot.Demo`](../samples/ME.Copilot.Demo) for a complete, minimal single-process integration (`DemoCopilotProfile`, `InMemoryCopilotStore`, `DemoPrincipalResolver`, `DemoCopilotPolicy`, `DemoAuditSink`, `DemoLlmTransport`, and 5 domain `ICopilotTool` implementations including `render_chart`) runnable via `dotnet run --project samples/ME.Copilot.Demo`.
 
 ---
 
@@ -12,10 +12,10 @@ ME.Copilot is split into four libraries with strict inward dependencies:
 
 | Project | Namespace Root | Dependencies | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`ME.Copilot.Contracts`** | `ME.Copilot.Contracts` | None (pure .NET 8) | Shared wire DTOs (`SendCopilotMessageRequest`, `CopilotPageContext`, `CopilotThreadSummaryDto`, `CopilotThreadDetailDto`, `CopilotPagedThreadsDto`, `ConfirmActionResponse`), streaming events (`CopilotStreamEvent`, `CopilotStreamEventKind`), and polymorphic visual blocks (`CopilotVisualBlock` hierarchy). |
-| **`ME.Copilot.Core`** | `ME.Copilot.Core.*` | `ME.Copilot.Contracts`, `Microsoft.Extensions.Logging.Abstractions` | Host-agnostic engine (`CopilotOrchestrator`), host seams (`ICopilotStore`, `ICopilotLlmTransport`, `ICopilotPolicy`, `ICopilotTool`, `ICopilotActionExecutor`, `ICopilotAuditSink`), security utilities (`SecretRedactor`, `PromptSafetyWrapper`), and `JalaliDateRangeParser`. |
+| **`ME.Copilot.Contracts`** | `ME.Copilot.Contracts` | None (pure .NET 10) | Shared wire DTOs (`SendCopilotMessageRequest`, `CopilotPageContext`, `CopilotThreadSummaryDto`, `CopilotThreadDetailDto`, `CopilotPagedThreadsDto`, `ConfirmActionResponse`), streaming events (`CopilotStreamEvent`, `CopilotStreamEventKind`), and polymorphic visual blocks (`CopilotVisualBlock` hierarchy). |
+| **`ME.Copilot.Core`** | `ME.Copilot.Core.*` | `ME.Copilot.Contracts`, `Microsoft.Extensions.Logging.Abstractions` (`10.0.16`) | Host-agnostic engine (`CopilotOrchestrator`), host seams (`ICopilotStore`, `ICopilotLlmTransport`, `ICopilotPolicy`, `ICopilotTool`, `ICopilotActionExecutor`, `ICopilotAuditSink`), security utilities (`SecretRedactor`, `PromptSafetyWrapper`), and `JalaliDateRangeParser`. |
 | **`ME.Copilot.AspNetCore`** | `ME.Copilot.AspNetCore.*` | `ME.Copilot.Core`, `ME.Copilot.Contracts`, `Microsoft.AspNetCore.App` | Profile-isolated keyed DI (`AddCopilotProfile`, `ICopilotProfileMarker`, `CopilotProfileRegistry`), `ICopilotPrincipalResolver`, Minimal API endpoints (`MapCopilotEndpoints<TProfileMarker>`), and SignalR hub (`CopilotHub<TProfileMarker>`). |
-| **`ME.Copilot.Blazor`** | `ME.Copilot.Blazor.*` | `ME.Copilot.Contracts`, `Microsoft.AspNetCore.Components.Web`, `Microsoft.AspNetCore.SignalR.Client` | Razor Class Library providing `CopilotShell`, visual block components, `CopilotClientState`, `CopilotClientOptions`, `CopilotStrings`, `CopilotMarkdownRenderer`, and static web assets (`copilot.css`, `copilot.js`). |
+| **`ME.Copilot.Blazor`** | `ME.Copilot.Blazor.*` | `ME.Copilot.Contracts`, `Microsoft.AspNetCore.Components.Web` (`10.0.16`), `Microsoft.AspNetCore.SignalR.Client` (`10.0.16`) | Razor Class Library providing `CopilotShell`, visual block components, `CopilotClientState`, `CopilotClientOptions`, `CopilotStrings`, `CopilotMarkdownRenderer`, and static web assets (`copilot.css`, `copilot.js`). |
 
 ### Data Flow
 
@@ -31,8 +31,9 @@ Blazor (CopilotShell + CopilotClientState)
   │           │     ├── ICopilotLlmTransport.StreamAsync(request)
   │           │     ├── ICopilotTool.ExecuteAsync(ctx, args)
   │           │     ├── PromptSafetyWrapper / SecretRedactor on tool summary
-  │           │     ├── Emit VisualBlock / ActionProposed events
+  │           │     ├── Collect & deduplicate VisualBlock / ActionProposed events
   │           │     └── ICopilotAuditSink.RecordToolInvocationAsync(...)
+  │           ├── Emit deferred VisualBlock events after assistant text completes
   │           └── ICopilotStore.AppendMessageAsync(assistant text + blocks)
   │
   └── REST: {apiPrefix}/threads, /threads/{id}, /actions/{id}/confirm|cancel
@@ -51,7 +52,7 @@ Add project references to your ASP.NET Core host project:
 
 ### Step 2.1: Define a Profile Marker
 
-Profiles isolate multiple Copilots (e.g., `"tenant"` vs `"admin"`) in .NET 8 keyed DI so tools, policies, stores, and hubs never leak across surfaces.
+Profiles isolate multiple Copilots (e.g., `"tenant"` vs `"admin"`) in .NET 10 keyed DI so tools, policies, stores, and hubs never leak across surfaces.
 
 ```csharp
 using ME.Copilot.AspNetCore;
@@ -262,7 +263,7 @@ app.MapCopilotEndpoints<TenantCopilotProfile>("/api/copilot", "/hubs/copilot", a
 app.MapCopilotEndpoints<AdminCopilotProfile>("/api/admin/copilot", "/hubs/admin-copilot", authPolicy: "PlatformAdmin");
 ```
 
-Each profile's tools, policy, store, LLM transport, principal resolver, and orchestrator are stored under separate .NET 8 DI keys via `CopilotProfileRegistry`.
+Each profile's tools, policy, store, LLM transport, principal resolver, and orchestrator are stored under separate .NET 10 DI keys via `CopilotProfileRegistry`.
 
 ---
 
@@ -483,13 +484,15 @@ All visual blocks inherit from `CopilotVisualBlock` (`ME.Copilot.Contracts`). Th
 | :--- | :--- | :--- |
 | `KpiStripBlock` | `kpi_strip` | `IReadOnlyList<KpiItem>` (`Label`, `Value`, `Tone`: `"neutral"\|"pass"\|"warn"\|"fail"\|"info"`, `Delta?`) |
 | `TableBlock` | `table` | `Title`, `Columns`, `Rows` of `TableCell(Text, Tone?, IsMonospace, Href?)` |
-| `ChartBlock` | `chart` | `ChartType` (`Line`, `Bar`, `Donut`), `Title`, `Subtitle?`, `Series` of `ChartSeries(Name, Tone, Points)` |
+| `ChartBlock` | `chart` | `ChartType` (`Line`, `Bar`, `Donut` with multi-color slices), `Title`, `Subtitle?`, `Series` of `ChartSeries(Name, Tone, Points)` |
 | `ActionCardBlock` | `action_card` | Created automatically by `CopilotOrchestrator` from `CopilotToolOutput.PendingAction` |
 | `FileDownloadBlock` | `file_download` | `FileName`, `MimeType`, `Title`, `PreviewText`, `Content`, `SizeBytes` (use `PromptSafetyWrapper.SanitizeFileName`) |
 | `LinkListBlock` | `link_list` | `Title?`, `IReadOnlyList<CopilotLinkItem>(Label, Href)` |
 | `UpsellCardBlock` | `upsell_card` | `Title`, `Description`, `RequiredTier`, `CtaLabel` |
 
-For Markdown text responses, `CopilotMessageView` renders assistant `Content` using `CopilotMarkdownRenderer.Render(...)` (supports headings, bold/italic/code, code blocks with copy button, lists, blockquotes, and safe relative `/…` or `https://` links).
+For Markdown text responses, `CopilotMessageView` renders assistant `Content` using `CopilotMarkdownRenderer.Render(...)` (supports headings, bold/italic/code, code blocks with copy button, lists, blockquotes, GFM pipe tables, and safe relative `/…` or `https://` links).
+
+> **Streaming & deduplication behavior:** `CopilotOrchestrator` deduplicates identical visual blocks both within a turn and across consecutive follow-up turns when new blocks are produced, and defers emitting `VisualBlock` events until assistant text streaming completes to prevent layout jumps.
 
 ### Two-Phase Write Tools (HITL Confirmation)
 
