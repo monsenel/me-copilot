@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ME.Copilot.Contracts/ME.Copilot.Contracts.csproj" />
+    <Project Path="src/ME.Copilot.Core/ME.Copilot.Core.csproj" />
+    <Project Path="src/ME.Copilot.AspNetCore/ME.Copilot.AspNetCore.csproj" />
+    <Project Path="src/ME.Copilot.Blazor/ME.Copilot.Blazor.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/ME.Copilot.Demo/ME.Copilot.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ME.Copilot.Tests/ME.Copilot.Tests.csproj" />
+  </Folder>
+</Solution>

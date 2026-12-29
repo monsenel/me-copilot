@@ -1,0 +1,12 @@
+{
+  "name": "me-copilot-readme-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Reproducible Playwright script that captures sanitized README screenshots from samples/ME.Copilot.Demo.",
+  "scripts": {
+    "docs:screenshots": "node capture.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.52.0"
+  }
+}

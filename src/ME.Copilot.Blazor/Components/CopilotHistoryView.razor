@@ -1,0 +1,86 @@
+<div class="copilot-history">
+    <div class="copilot-history-top">
+        <button type="button" class="copilot-new-chat-btn" @onclick="() => State.StartNewThread()">
+            <span aria-hidden="true">+</span>
+            <span>@Strings.NewChat</span>
+        </button>
+        <input type="search" class="copilot-history-search"
+               placeholder="@Strings.HistorySearch"
+               aria-label="@Strings.HistorySearch"
+               dir="auto"
+               @bind="State.HistorySearch"
+               @onkeyup="OnSearchKeyUp" />
+    </div>
+
+    <div class="copilot-history-list">
+        @if (State.LoadingThreads)
+        {
+            <div class="copilot-empty">@Strings.Loading</div>
+        }
+        else if (State.Threads.Count == 0)
+        {
+            <div class="copilot-empty">@Strings.HistoryEmpty</div>
+        }
+        else
+        {
+            @foreach (var group in Groups())
+            {
+                <div class="copilot-history-group-title" dir="auto">@group.Label</div>
+                @foreach (var thread in group.Items)
+                {
+                    <button type="button"
+                            class="copilot-history-item @(State.ActiveThreadId == thread.Id ? "is-active" : "")"
+                            @onclick="() => State.OpenThreadAsync(thread.Id)">
+                        <span class="copilot-history-item-main">
+                            <span class="copilot-history-item-title" dir="auto">@thread.Title</span>
+                            <span class="copilot-history-item-meta" dir="auto">
+                                @(string.IsNullOrWhiteSpace(thread.ProjectName)
+                                    ? thread.UpdatedAtUtc.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture)
+                                    : thread.ProjectName)
+                            </span>
+                        </span>
+                    </button>
+                }
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public CopilotClientState State { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+
+    private Task OnSearchKeyUp(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            return State.LoadThreadsAsync(State.HistorySearch);
+        return Task.CompletedTask;
+    }
+
+    private IEnumerable<(string Label, List<CopilotThreadSummaryDto> Items)> Groups()
+    {
+        var localToday = DateTime.Now.Date;
+        var today = new List<CopilotThreadSummaryDto>();
+        var week = new List<CopilotThreadSummaryDto>();
+        var older = new List<CopilotThreadSummaryDto>();
+        foreach (var thread in State.Threads)
+        {
+            var localDate = thread.UpdatedAtUtc.Kind == DateTimeKind.Utc
+                ? thread.UpdatedAtUtc.ToLocalTime().Date
+                : thread.UpdatedAtUtc.Date;
+            if (localDate >= localToday)
+                today.Add(thread);
+            else if (localDate >= localToday.AddDays(-7))
+                week.Add(thread);
+            else
+                older.Add(thread);
+        }
+
+        if (today.Count > 0)
+            yield return (Strings.HistoryToday, today);
+        if (week.Count > 0)
+            yield return (Strings.HistoryThisWeek, week);
+        if (older.Count > 0)
+            yield return (Strings.HistoryOlder, older);
+    }
+}

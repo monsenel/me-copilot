@@ -1,0 +1,195 @@
+@implements IDisposable
+<div class="copilot-action-card">
+    <div class="copilot-action-head">
+        <div>
+            <div class="copilot-block-subtitle">@Strings.ActionConfirmTitle</div>
+            <div class="copilot-action-title" dir="auto">@Block.Title</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <span class="copilot-badge tone-@StatusTone(EffectiveStatus)">@Strings.ActionStatusLabel(EffectiveStatus.ToString())</span>
+            @if (EffectiveStatus == CopilotActionStatus.Pending)
+            {
+                <span class="copilot-action-countdown">
+                    @if (IsExpired)
+                    {
+                        @Strings.ActionExpired
+                    }
+                    else
+                    {
+                        @($"{Strings.ActionExpiresInPrefix} {CountdownText()}")
+                    }
+                </span>
+            }
+        </div>
+    </div>
+
+    @if (Block.TriggeredAfterUntrustedData)
+    {
+        <div class="copilot-action-warn" role="alert">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:0 0 auto; margin-block-start:2px;">
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                <path d="M12 9v4M12 17h.01" />
+            </svg>
+            <span dir="auto">@Strings.ActionUntrustedWarn</span>
+        </div>
+    }
+
+    <div class="copilot-action-details">
+        @foreach (var detail in Block.Details)
+        {
+            <div class="copilot-action-row">
+                <span class="copilot-action-label" dir="auto">@detail.Label</span>
+                <span class="copilot-action-value">
+                    @if (!string.IsNullOrWhiteSpace(detail.BadgeTone))
+                    {
+                        <span class="copilot-badge tone-@detail.BadgeTone @(detail.IsMonospace ? "copilot-mono" : "")"
+                              dir="@(detail.IsMonospace ? "ltr" : "auto")">@detail.Value</span>
+                    }
+                    else if (detail.IsMonospace)
+                    {
+                        <span class="copilot-mono" dir="ltr">@detail.Value</span>
+                    }
+                    else
+                    {
+                        <span dir="auto">@detail.Value</span>
+                    }
+                </span>
+            </div>
+        }
+    </div>
+
+    @if (EffectiveStatus == CopilotActionStatus.Pending && !IsExpired)
+    {
+        <div class="copilot-action-actions">
+            <button type="button" class="copilot-btn copilot-btn-primary"
+                    disabled="@_working" @onclick="ConfirmAsync">
+                @Strings.ActionConfirmBtn
+            </button>
+            <button type="button" class="copilot-btn copilot-btn-ghost"
+                    disabled="@_working" @onclick="CancelAsync">
+                @Strings.ActionCancelBtn
+            </button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ResultText) || !string.IsNullOrWhiteSpace(ResultHref))
+    {
+        <div class="copilot-action-result">
+            @if (!string.IsNullOrWhiteSpace(ResultText))
+            {
+                <div dir="auto">@ResultText</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(ResultHref))
+            {
+                <button type="button" class="copilot-btn copilot-btn-ghost" style="margin-block-start:6px;"
+                        @onclick="() => OnNavigate.InvokeAsync(ResultHref)">
+                    @Strings.ActionOpenResult
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public ActionCardBlock Block { get; set; } = default!;
+    [Parameter] public CopilotClientState State { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+    [Parameter] public EventCallback<string> OnNavigate { get; set; }
+
+    private Timer? _timer;
+    private DateTime _now = DateTime.UtcNow;
+    private bool _working;
+    private CopilotActionStatus? _localStatus;
+    private string? _resultText;
+    private string? _resultHref;
+
+    private CopilotActionStatus EffectiveStatus => _localStatus ?? Block.Status;
+    private bool IsExpired => EffectiveStatus == CopilotActionStatus.Pending && _now >= Block.ExpiresAtUtc;
+    private string? ResultText => _resultText ?? Block.ResultMessage;
+    private string? ResultHref => _resultHref ?? Block.ResultHref;
+
+    protected override void OnInitialized()
+    {
+        _now = DateTime.UtcNow;
+        if (Block.Status == CopilotActionStatus.Pending)
+        {
+            _timer = new Timer(_ => _ = InvokeAsync(() =>
+            {
+                _now = DateTime.UtcNow;
+                if (_now >= Block.ExpiresAtUtc)
+                    _timer?.Change(Timeout.Infinite, Timeout.Infinite);
+                StateHasChanged();
+            }), null, 1000, 1000);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Block.Status != CopilotActionStatus.Pending && _localStatus is null)
+            _localStatus = Block.Status;
+    }
+
+    private string CountdownText()
+    {
+        var remaining = Block.ExpiresAtUtc - _now;
+        if (remaining < TimeSpan.Zero)
+            remaining = TimeSpan.Zero;
+        var totalSeconds = (int)Math.Ceiling(remaining.TotalSeconds);
+        return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_working)
+            return;
+        _working = true;
+        try
+        {
+            var response = await State.ConfirmActionAsync(Block.PendingActionId);
+            _resultText = response.Message;
+            _resultHref = response.ResultHref;
+            _localStatus = ParseStatus(response);
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_working)
+            return;
+        _working = true;
+        try
+        {
+            var response = await State.CancelActionAsync(Block.PendingActionId);
+            _resultText = response.Message;
+            _localStatus = response.Success ? CopilotActionStatus.Cancelled : CopilotActionStatus.Failed;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private static CopilotActionStatus ParseStatus(ConfirmActionResponse response)
+    {
+        if (response.Success)
+            return CopilotActionStatus.Confirmed;
+        return Enum.TryParse<CopilotActionStatus>(response.ActionStatus, ignoreCase: true, out var parsed)
+            ? parsed
+            : CopilotActionStatus.Failed;
+    }
+
+    private static string StatusTone(CopilotActionStatus status) => status switch
+    {
+        CopilotActionStatus.Confirmed => "pass",
+        CopilotActionStatus.Pending => "warn",
+        CopilotActionStatus.Executing => "info",
+        CopilotActionStatus.Cancelled => "neutral",
+        _ => "fail",
+    };
+
+    public void Dispose() => _timer?.Dispose();
+}

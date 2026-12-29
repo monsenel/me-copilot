@@ -1,0 +1,223 @@
+<div class="copilot-chart-card">
+    <div class="copilot-block-title" dir="auto">@Block.Title</div>
+    @if (!string.IsNullOrWhiteSpace(Block.Subtitle))
+    {
+        <div class="copilot-block-subtitle" dir="auto">@Block.Subtitle</div>
+    }
+
+    @if (Block.ChartType == CopilotChartType.Line)
+    {
+        var geometry = BuildLineGeometry(Block);
+        <div class="copilot-chart-line-wrap">
+            <svg class="copilot-chart-svg" viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label="@Block.Title">
+                @foreach (var series in geometry)
+                {
+                    <path class="copilot-chart-area" d="@series.AreaPath" vector-effect="non-scaling-stroke" />
+                    <path class="copilot-chart-line"
+                          d="@series.Path"
+                          stroke="var(--copilot-accent, #10b981)"
+                          vector-effect="non-scaling-stroke" />
+                }
+            </svg>
+            @foreach (var point in geometry.SelectMany(g => g.Points))
+            {
+                <div class="copilot-chart-dot @(point.Anomaly ? "is-anomaly" : "")"
+                     style="inset-inline-start: @Inv(point.XPercent)%; inset-block-start: @Inv(point.YPercent)%;"
+                     title="@point.Tooltip"></div>
+            }
+        </div>
+        <div class="copilot-chart-labels">
+            @foreach (var label in geometry.FirstOrDefault()?.Points.Select(p => p.Label) ?? Enumerable.Empty<string>())
+            {
+                <span class="copilot-chart-label" dir="auto">@label</span>
+            }
+        </div>
+    }
+    else if (Block.ChartType == CopilotChartType.Bar)
+    {
+        var series = Block.Series.FirstOrDefault();
+        var max = series?.Points.Count > 0 ? series.Points.Max(p => Math.Abs(p.Value)) : 0;
+        <div class="copilot-chart-bars" role="img" aria-label="@Block.Title">
+            @if (series is not null)
+            {
+                foreach (var point in series.Points)
+                {
+                    var height = max > 0 ? Math.Clamp(Math.Abs(point.Value) / max * 100, 2, 100) : 2;
+                    var tone = point.AnomalyTone ?? series.Tone;
+                    <div class="copilot-chart-bar-col" title="@(point.Tooltip ?? $"{point.Label}: {Inv(point.Value)}")">
+                        <div class="copilot-chart-bar-track">
+                            <div class="copilot-chart-bar tone-@tone" style="block-size: @Inv(height)%;"></div>
+                        </div>
+                        <span class="copilot-chart-label" dir="auto">@point.Label</span>
+                    </div>
+                }
+            }
+        </div>
+    }
+    else if (Block.ChartType == CopilotChartType.Donut)
+    {
+        var series = Block.Series.FirstOrDefault();
+        var points = series?.Points ?? Array.Empty<ChartPoint>();
+        var total = points.Sum(p => Math.Abs(p.Value));
+        var distinctExplicitTones = points
+            .Select(p => p.AnomalyTone)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+        var usePalette = distinctExplicitTones < Math.Min(points.Count, 2);
+        var offset = 0d;
+        var center = total > 0 ? Math.Round(total, 1) : 0;
+        <div class="copilot-chart-donut-wrap">
+            <svg class="copilot-chart-donut-svg" viewBox="0 0 120 120" role="img" aria-label="@Block.Title">
+                <circle class="copilot-chart-donut-track" cx="60" cy="60" r="48" />
+                @for (var i = 0; i < points.Count; i++)
+                {
+                    var point = points[i];
+                    var share = total > 0 ? Math.Abs(point.Value) / total * 100 : 0;
+                    var dash = $"{Inv(share)} {Inv(Math.Max(0, 100 - share))}";
+                    var dashOffset = Inv(-offset);
+                    var stroke = DonutSliceColor(i, point.AnomalyTone, usePalette);
+                    <circle class="copilot-chart-donut-seg"
+                            cx="60" cy="60" r="48"
+                            pathLength="100"
+                            stroke="@stroke"
+                            stroke-dasharray="@dash"
+                            stroke-dashoffset="@dashOffset"
+                            transform="rotate(-90 60 60)">
+                        <title>@(point.Tooltip ?? $"{point.Label}: {Inv(point.Value)}")</title>
+                    </circle>
+                    offset += share;
+                }
+                <text x="60" y="62" text-anchor="middle" class="copilot-chart-donut-value">@Inv(center)</text>
+                <text x="60" y="76" text-anchor="middle" class="copilot-chart-donut-label">Total</text>
+            </svg>
+            <div class="copilot-chart-legend">
+                @for (var i = 0; i < points.Count; i++)
+                {
+                    var point = points[i];
+                    var share = total > 0 ? Math.Round(Math.Abs(point.Value) / total * 100) : 0;
+                    var color = DonutSliceColor(i, point.AnomalyTone, usePalette);
+                    <div class="copilot-chart-legend-row">
+                        <span class="copilot-chart-legend-swatch" style="background: @color;"></span>
+                        <span dir="auto">@point.Label (@Inv(point.Value) · @Inv(share)%)</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Block.Series.Count > 1)
+    {
+        <div class="copilot-chart-legend">
+            @foreach (var series in Block.Series)
+            {
+                <div class="copilot-chart-legend-row">
+                    <span class="copilot-chart-legend-swatch" style="background: @ToneColor(series.Tone);"></span>
+                    <span dir="auto">@series.Name</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public ChartBlock Block { get; set; } = default!;
+
+    private static string Inv(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static readonly string[] DonutPalette =
+    [
+        "var(--copilot-accent, #10b981)",
+        "var(--copilot-info, #38bdf8)",
+        "var(--copilot-warn, #f59e0b)",
+        "#8b5cf6",
+        "var(--copilot-fail, #ef4444)",
+        "#14b8a6",
+    ];
+
+    private static string DonutSliceColor(int index, string? pointTone, bool usePalette) =>
+        !usePalette && !string.IsNullOrWhiteSpace(pointTone)
+            ? ToneColor(pointTone)
+            : DonutPalette[index % DonutPalette.Length];
+
+    private static string ToneColor(string? tone) => (tone ?? string.Empty).ToLowerInvariant() switch
+    {
+        "pass" => "var(--copilot-pass, #10b981)",
+        "fail" => "var(--copilot-fail, #ef4444)",
+        "warn" => "var(--copilot-warn, #f59e0b)",
+        "info" => "var(--copilot-info, #38bdf8)",
+        _ => "var(--copilot-accent, #10b981)",
+    };
+
+    private sealed record LinePointVm(
+        double XPercent, double YPercent, string Label, bool Anomaly, string Tooltip);
+
+    private sealed record LineSeriesVm(string Path, string AreaPath, string Stroke, IReadOnlyList<LinePointVm> Points);
+
+    private static List<LineSeriesVm> BuildLineGeometry(ChartBlock block)
+    {
+        var result = new List<LineSeriesVm>();
+        var allValues = block.Series.SelectMany(s => s.Points).Select(p => p.Value).ToList();
+        if (allValues.Count == 0)
+            return result;
+
+        var min = allValues.Min();
+        var max = allValues.Max();
+        if (min >= 0 && max <= 100)
+        {
+            min = 0;
+            max = 100;
+        }
+        else if (Math.Abs(max - min) < 0.0001)
+        {
+            max = min + 1;
+        }
+
+        foreach (var series in block.Series)
+        {
+            if (series.Points.Count == 0)
+                continue;
+            var stroke = ToneColor(series.Tone);
+            var count = series.Points.Count;
+            var path = new System.Text.StringBuilder();
+            var area = new System.Text.StringBuilder();
+            var points = new List<LinePointVm>();
+
+            for (var i = 0; i < count; i++)
+            {
+                var point = series.Points[i];
+                var x = count == 1 ? 160 : 8 + i * (304.0 / (count - 1));
+                var normalized = (point.Value - min) / (max - min);
+                var y = 10 + (1 - Math.Clamp(normalized, 0, 1)) * 100;
+                var xPercent = x / 320 * 100;
+                var yPercent = y / 120 * 100;
+                var tooltip = string.IsNullOrWhiteSpace(point.Tooltip)
+                    ? $"{point.Label}: {Inv(point.Value)}"
+                    : point.Tooltip;
+                points.Add(new LinePointVm(
+                    xPercent,
+                    yPercent,
+                    point.Label,
+                    point.AnomalyTone is not null,
+                    tooltip));
+                path.Append(i == 0 ? 'M' : 'L');
+                path.Append(Inv(x)).Append(' ').Append(Inv(y)).Append(' ');
+                if (i == 0)
+                {
+                    area.Append('M').Append(Inv(x)).Append(" 112 ");
+                }
+                else
+                {
+                    area.Append('L').Append(Inv(x)).Append(' ').Append(Inv(y)).Append(' ');
+                }
+            }
+
+            var lastX = count == 1 ? 160 : 8 + (count - 1) * (304.0 / (count - 1));
+            var firstX = count == 1 ? 160 : 8;
+            area.Append('L').Append(Inv(lastX)).Append(" 112 L").Append(Inv(firstX)).Append(" 112 Z");
+            result.Add(new LineSeriesVm(path.ToString().Trim(), area.ToString(), stroke, points));
+        }
+
+        return result;
+    }
+}

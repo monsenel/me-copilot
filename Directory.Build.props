@@ -1,0 +1,39 @@
+<Project>
+
+  <!--
+    Solution-wide build settings: nullable on, warnings-as-errors, latest C#.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <!--
+      Keep a packages.lock.json per project for reproducible restores in CI
+      (locked mode restore).
+    -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <!--
+    Pin the assembly/package version so an ambient VERSION environment variable
+    (e.g., a git tag like v1.2.3 in CI) cannot break NuGet restore.
+  -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <PackageVersion>$(Version)</PackageVersion>
+  </PropertyGroup>
+
+  <!--
+    Exclude packages.lock.json from Web SDK default Content globs to prevent
+    duplicate publish outputs (NETSDK1152) when projects reference each other.
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);packages.lock.json</DefaultItemExcludes>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,61 @@
+@if (Message.Role == "user" || !string.IsNullOrEmpty(Message.Content) || Message.Blocks.Count > 0)
+{
+    <div class="copilot-message @(Message.Role == "user" ? "is-user" : "is-assistant")">
+        <div class="copilot-message-role" dir="auto">
+            @(Message.Role == "user" ? Strings.You : Strings.Assistant)
+        </div>
+        @if (Message.Role == "user" || !string.IsNullOrEmpty(Message.Content))
+        {
+            <div class="copilot-message-bubble">
+                @if (Message.Role == "user")
+                {
+                    <div dir="auto">@Message.Content</div>
+                }
+                else
+                {
+                    <div class="copilot-markdown copilot-md" dir="auto">
+                        @CopilotMarkdownRenderer.Render(Message.Content, Strings)
+                    </div>
+                }
+            </div>
+        }
+
+        @foreach (var block in Message.Blocks)
+        {
+            <div class="copilot-block">
+                @switch (block)
+                {
+                    case KpiStripBlock kpi:
+                        <KpiStripBlockView Block="kpi" />
+                        break;
+                    case ChartBlock chart:
+                        <ChartBlockView Block="chart" />
+                        break;
+                    case TableBlock table:
+                        <TableBlockView Block="table" OnNavigate="OnNavigate" />
+                        break;
+                    case FileDownloadBlock file:
+                        <FileDownloadBlockView Block="file" Strings="Strings" />
+                        break;
+                    case ActionCardBlock action:
+                        <ActionCardBlockView Block="action" State="State" Strings="Strings" OnNavigate="OnNavigate" />
+                        break;
+                    case UpsellCardBlock upsell:
+                        <UpsellCardBlockView Block="upsell" Strings="Strings" OnUpgradeRequested="OnUpgradeRequested" />
+                        break;
+                    case LinkListBlock links:
+                        <LinkListBlockView Block="links" OnNavigate="OnNavigate" />
+                        break;
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public CopilotChatMessage Message { get; set; } = default!;
+    [Parameter] public CopilotClientState State { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+    [Parameter] public EventCallback<string> OnNavigate { get; set; }
+    [Parameter] public EventCallback OnUpgradeRequested { get; set; }
+}

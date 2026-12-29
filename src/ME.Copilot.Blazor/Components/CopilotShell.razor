@@ -1,0 +1,224 @@
+@implements IDisposable
+@if (!State.IsOpen || State.Layout == CopilotLayoutMode.Compact)
+{
+    <button type="button"
+            class="copilot-fab @(State.IsOpen ? "is-open" : "")"
+            data-control="copilot-trigger"
+            aria-label="@(State.IsOpen ? Strings.Close : Strings.ToggleAria)"
+            aria-expanded="@(State.IsOpen ? "true" : "false")"
+            title="@FabTooltip"
+            @onclick="() => State.Toggle()">
+        @if (State.IsOpen)
+        {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+        }
+        else
+        {
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 8V4H8" />
+                <rect width="16" height="12" x="4" y="8" rx="2" />
+                <path d="M2 14h2" />
+                <path d="M20 14h2" />
+                <path d="M15 13v2" />
+                <path d="M9 13v2" />
+            </svg>
+        }
+    </button>
+}
+
+@if (State.IsOpen)
+{
+    <section class="copilot-shell @(State.Layout == CopilotLayoutMode.Docked ? "is-docked" : "is-compact")"
+             role="dialog" aria-label="@Strings.Title"
+             data-layout="@State.Layout.ToString().ToLowerInvariant()"
+             tabindex="-1"
+             @onkeydown="HandleKeyDown">
+        @if (State.Layout == CopilotLayoutMode.Docked)
+        {
+            <div class="copilot-resize-handle"
+                 data-copilot-resize="true"
+                 draggable="false"
+                 role="separator"
+                 aria-orientation="vertical"
+                 aria-label="@Strings.Resize"
+                 title="@Strings.Resize"
+                 tabindex="0"></div>
+        }
+        <CopilotHeader State="State" Strings="Strings" />
+
+        <div class="copilot-context-chip" title="@ContextChipText()">
+            <span class="copilot-context-dot" aria-hidden="true"></span>
+            <span dir="auto">@ContextChipText()</span>
+        </div>
+
+        @if (State.ShowHistory)
+        {
+            <CopilotHistoryView State="State" Strings="Strings" />
+        }
+        else
+        {
+            <div class="copilot-messages" id="copilot-messages">
+                @if (State.Messages.Count == 0)
+                {
+                    <div class="copilot-empty">
+                        <div class="copilot-block-title" dir="auto">@Strings.EmptyTitle</div>
+                        <div class="copilot-suggestions">
+                            @foreach (var prompt in State.GetSuggestedPrompts(Strings))
+                            {
+                                <button type="button" class="copilot-suggestion-chip"
+                                        dir="auto"
+                                        @onclick="() => SendSuggestionAsync(prompt)">
+                                    @prompt
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var message in State.Messages)
+                    {
+                        <CopilotMessageView Message="message" State="State" Strings="Strings"
+                                            OnNavigate="OnNavigate"
+                                            OnUpgradeRequested="OnUpgradeRequested" />
+                    }
+                }
+
+                @if (State.IsBusy)
+                {
+                    <div class="copilot-thinking" role="status" aria-live="polite">
+                        <span class="copilot-spinner" aria-hidden="true"></span>
+                        <span dir="auto">@(string.IsNullOrWhiteSpace(State.ActiveToolName) ? Strings.Thinking : State.ActiveToolName)</span>
+                    </div>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(State.ErrorMessage))
+            {
+                <div class="copilot-error" role="alert" dir="auto">@State.ErrorMessage</div>
+            }
+
+            <form class="copilot-composer" @onsubmit="SendAsync" @onsubmit:preventDefault>
+                <div class="copilot-input-row">
+                    <textarea class="copilot-textarea"
+                              rows="1"
+                              placeholder="@Strings.InputPlaceholder"
+                              aria-label="@Strings.InputPlaceholder"
+                              dir="auto"
+                              disabled="@State.IsBusy"
+                              @bind="State.DraftInput"
+                              @bind:event="oninput"
+                              @onkeydown="OnInputKeyDown"></textarea>
+                    @if (State.IsBusy)
+                    {
+                        <button type="button" class="copilot-stop-btn"
+                                @onclick="State.CancelStream"
+                                aria-label="@Strings.Stop" title="@Strings.Stop">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <rect x="5" y="5" width="14" height="14" rx="2.5" />
+                            </svg>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="copilot-send-btn"
+                                disabled="@string.IsNullOrWhiteSpace(State.DraftInput)"
+                                aria-label="@Strings.Send" title="@Strings.Send">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 19V5M5 12l7-7 7 7" />
+                            </svg>
+                        </button>
+                    }
+                </div>
+                <div class="copilot-privacy-note">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                    <span dir="auto">@Strings.PrivacyNote</span>
+                </div>
+            </form>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public CopilotClientState State { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+    [Parameter] public string? ShortcutHint { get; set; }
+    [Parameter] public EventCallback<string> OnNavigate { get; set; }
+    [Parameter] public EventCallback OnUpgradeRequested { get; set; }
+
+    private string FabTooltip =>
+        State.IsOpen
+            ? Strings.Close
+            : string.IsNullOrWhiteSpace(ShortcutHint)
+                ? Strings.ToggleAria
+                : $"{Strings.ToggleAria} ({ShortcutHint})";
+
+    private bool _handlersAttached;
+
+    protected override void OnInitialized()
+    {
+        State.OnChanged += OnStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await State.InitializeAsync();
+        }
+        if (!_handlersAttached)
+        {
+            _handlersAttached = true;
+            await State.AttachDelegatedHandlersAsync();
+        }
+        if (State.IsOpen && !State.ShowHistory)
+            await State.ScrollMessagesToBottomAsync();
+    }
+
+    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+            State.Close();
+        await Task.CompletedTask;
+    }
+
+    private async Task OnInputKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && !args.ShiftKey)
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        var text = State.DraftInput;
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+        State.DraftInput = string.Empty;
+        await State.SendMessageAsync(text);
+    }
+
+    private Task SendSuggestionAsync(string prompt) => State.SendMessageAsync(prompt);
+
+    private string ContextChipText()
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(State.PageContext.ProjectName))
+            parts.Add($"{Strings.ProjectLabel}: {State.PageContext.ProjectName}");
+        parts.Add(State.GetPageLabel(Strings));
+        return string.Join(" • ", parts);
+    }
+
+    public void Dispose()
+    {
+        State.OnChanged -= OnStateChanged;
+    }
+}

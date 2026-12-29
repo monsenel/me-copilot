@@ -1,0 +1,35 @@
+<div class="copilot-block-card">
+    @if (!string.IsNullOrWhiteSpace(Block.Title))
+    {
+        <div class="copilot-block-title" dir="auto">@Block.Title</div>
+    }
+    <div class="copilot-link-list">
+        @foreach (var link in Block.Links)
+        {
+            @if (CopilotMarkdownRenderer.IsSafeHref(link.Href))
+            {
+                <a class="copilot-link-chip" href="@link.Href"
+                   @onclick="() => NavigateAsync(link.Href)"
+                   @onclick:preventDefault="@OnNavigate.HasDelegate">
+                    <span dir="auto">@link.Label</span>
+                    <span aria-hidden="true">↗</span>
+                </a>
+            }
+            else
+            {
+                <span class="copilot-link-chip"><span dir="auto">@link.Label</span></span>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public LinkListBlock Block { get; set; } = default!;
+    [Parameter] public EventCallback<string> OnNavigate { get; set; }
+
+    private async Task NavigateAsync(string href)
+    {
+        if (OnNavigate.HasDelegate)
+            await OnNavigate.InvokeAsync(href);
+    }
+}

@@ -1,0 +1,59 @@
+<div class="copilot-block-card">
+    <div class="copilot-block-title" dir="auto">@Block.Title</div>
+    <div class="copilot-table-wrap">
+        <table class="copilot-table">
+            <thead>
+                <tr>
+                    @foreach (var column in Block.Columns)
+                    {
+                        <th dir="auto">@column</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Block.Rows)
+                {
+                    <tr>
+                        @for (var i = 0; i < row.Count; i++)
+                        {
+                            var cell = row[i];
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(cell.Href) && CopilotMarkdownRenderer.IsSafeHref(cell.Href))
+                                {
+                                    <a class="copilot-table-link" href="@cell.Href"
+                                       @onclick="() => NavigateAsync(cell.Href)"
+                                       @onclick:preventDefault="@OnNavigate.HasDelegate">
+                                        <span dir="auto">@cell.Text</span>
+                                    </a>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(cell.Tone))
+                                {
+                                    <span class="copilot-badge tone-@cell.Tone" dir="auto">@cell.Text</span>
+                                }
+                                else if (cell.IsMonospace)
+                                {
+                                    <span class="copilot-mono" dir="ltr">@cell.Text</span>
+                                }
+                                else
+                                {
+                                    <span dir="auto">@cell.Text</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    [Parameter] public TableBlock Block { get; set; } = default!;
+    [Parameter] public EventCallback<string> OnNavigate { get; set; }
+
+    private async Task NavigateAsync(string href)
+    {
+        if (OnNavigate.HasDelegate)
+            await OnNavigate.InvokeAsync(href);
+    }
+}

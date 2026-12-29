@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TFM / Nullable / warnings-as-errors come from ../../Directory.Build.props -->
+
+  <PropertyGroup>
+    <RootNamespace>ME.Copilot.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

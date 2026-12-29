@@ -1,0 +1,17 @@
+<div class="copilot-kpi-strip">
+    @foreach (var item in Block.Items)
+    {
+        <div class="copilot-kpi-tile tone-@(string.IsNullOrWhiteSpace(item.Tone) ? "neutral" : item.Tone)">
+            <div class="copilot-kpi-label" dir="auto">@item.Label</div>
+            <div class="copilot-kpi-value" dir="auto">@item.Value</div>
+            @if (!string.IsNullOrWhiteSpace(item.Delta))
+            {
+                <div class="copilot-kpi-delta" dir="auto">@item.Delta</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public KpiStripBlock Block { get; set; } = default!;
+}

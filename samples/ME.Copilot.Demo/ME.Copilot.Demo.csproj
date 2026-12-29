@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>ME.Copilot.Demo</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ME.Copilot.Contracts\ME.Copilot.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\ME.Copilot.Core\ME.Copilot.Core.csproj" />
+    <ProjectReference Include="..\..\src\ME.Copilot.AspNetCore\ME.Copilot.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\ME.Copilot.Blazor\ME.Copilot.Blazor.csproj" />
+  </ItemGroup>
+
+</Project>

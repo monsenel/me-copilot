@@ -1,0 +1,22 @@
+<div class="copilot-upsell-card">
+    <div class="copilot-upsell-title" dir="auto">@(string.IsNullOrWhiteSpace(Block.Title) ? Strings.UpsellTitle : Block.Title)</div>
+    <div class="copilot-upsell-desc" dir="auto">@(string.IsNullOrWhiteSpace(Block.Description) ? Strings.UpsellDescription : Block.Description)</div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="copilot-plan-pill">@Block.RequiredTier</span>
+        <button type="button" class="copilot-btn copilot-btn-primary" @onclick="UpgradeAsync">
+            @(string.IsNullOrWhiteSpace(Block.CtaLabel) ? Strings.UpsellCta : Block.CtaLabel)
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public UpsellCardBlock Block { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+    [Parameter] public EventCallback OnUpgradeRequested { get; set; }
+
+    private async Task UpgradeAsync()
+    {
+        if (OnUpgradeRequested.HasDelegate)
+            await OnUpgradeRequested.InvokeAsync();
+    }
+}

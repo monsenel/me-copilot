@@ -1,0 +1,102 @@
+@page "/customers"
+@inject DemoCatalogStore Catalog
+@inject CopilotClientState CopilotState
+
+<PageTitle>Customers — ME.Copilot Demo</PageTitle>
+
+<div class="demo-page-header">
+    <div>
+        <h1>Customers Directory</h1>
+        <p class="demo-page-sub">@Catalog.ActiveCustomersCount active accounts out of @Catalog.Customers.Count total customers.</p>
+    </div>
+    <button type="button" class="demo-btn demo-btn-primary" @onclick='() => AskCopilotAsync("Show customer segment stats")'>
+        Ask Copilot about Customers
+    </button>
+</div>
+
+<div class="demo-card">
+    <div class="demo-toolbar">
+        <select class="demo-select" @bind="_segmentFilter">
+            <option value="">All segments</option>
+            <option value="Enterprise">Enterprise</option>
+            <option value="Pro">Pro</option>
+            <option value="Growth">Growth</option>
+            <option value="Starter">Starter</option>
+        </select>
+    </div>
+
+    <div class="demo-table-wrap">
+        <table class="demo-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Segment</th>
+                    <th>City</th>
+                    <th>Orders</th>
+                    <th>Total Spent</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var customer in FilteredCustomers)
+                {
+                    <tr>
+                        <td class="demo-mono">@customer.CustomerId</td>
+                        <td><strong>@customer.Name</strong></td>
+                        <td style="color:var(--demo-muted)">@customer.Email</td>
+                        <td><span class="demo-badge @SegmentBadge(customer.Segment)">@customer.Segment</span></td>
+                        <td>@customer.City</td>
+                        <td>@customer.OrderCount</td>
+                        <td class="demo-mono">@customer.TotalSpent.ToString("C2", Usd)</td>
+                        <td>
+                            <span class="demo-badge @(customer.IsActive ? "demo-badge-good" : "demo-badge-warn")">
+                                @(customer.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private static readonly CultureInfo Usd = CultureInfo.GetCultureInfo("en-US");
+    private string _segmentFilter = string.Empty;
+
+    private IEnumerable<DemoCustomer> FilteredCustomers => Catalog.Customers
+        .Where(c => string.IsNullOrWhiteSpace(_segmentFilter) || c.Segment == _segmentFilter)
+        .OrderByDescending(c => c.TotalSpent);
+
+    protected override void OnInitialized()
+    {
+        var lang = CopilotState.PageContext.Language;
+        CopilotState.UpdatePageContext(
+            new CopilotPageContext(
+                Route: "/customers",
+                ProjectId: "demo-store",
+                ProjectName: "ME Commerce Demo",
+                EntityType: "Customers",
+                EntityId: null,
+                WorkspaceMode: "guided",
+                Language: lang,
+                Extra: new Dictionary<string, string> { ["PageTitle"] = "Customers Directory" }),
+            planTier: "Pro");
+    }
+
+    private async Task AskCopilotAsync(string prompt)
+    {
+        CopilotState.Open();
+        await CopilotState.SendMessageAsync(prompt);
+    }
+
+    private static string SegmentBadge(string segment) => segment switch
+    {
+        "Enterprise" => "demo-badge-good",
+        "Pro" => "demo-badge-info",
+        "Growth" => "demo-badge-neutral",
+        _ => "demo-badge-warn",
+    };
+}

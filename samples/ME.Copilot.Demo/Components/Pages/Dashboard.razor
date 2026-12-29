@@ -1,0 +1,125 @@
+@page "/"
+@inject DemoCatalogStore Catalog
+@inject CopilotClientState CopilotState
+
+<PageTitle>Dashboard — ME.Copilot Demo</PageTitle>
+
+<div class="demo-page-header">
+    <div>
+        <h1>Store Dashboard</h1>
+        <p class="demo-page-sub">Live overview of ME Commerce Demo. Open ME.Copilot anytime to query this data in English or Persian.</p>
+    </div>
+    <button type="button" class="demo-btn demo-btn-primary" @onclick='() => AskCopilotAsync("Show me the store dashboard summary")'>
+        Summarize with Copilot
+    </button>
+</div>
+
+<div class="demo-kpi-grid">
+    <div class="demo-card">
+        <div class="demo-kpi-label">Net Revenue</div>
+        <div class="demo-kpi-value">@Catalog.TotalRevenue.ToString("C0", Usd)</div>
+        <div class="demo-kpi-sub">@Catalog.Orders.Count total orders</div>
+    </div>
+    <div class="demo-card">
+        <div class="demo-kpi-label">Active Orders</div>
+        <div class="demo-kpi-value">@Catalog.ActiveOrdersCount</div>
+        <div class="demo-kpi-sub">Pending, Processing, Shipped</div>
+    </div>
+    <div class="demo-card">
+        <div class="demo-kpi-label">Low / Out of Stock</div>
+        <div class="demo-kpi-value">@Catalog.LowOrOutOfStockCount</div>
+        <div class="demo-kpi-sub">Out of @Catalog.Products.Count catalog items</div>
+    </div>
+    <div class="demo-card">
+        <div class="demo-kpi-label">Active Customers</div>
+        <div class="demo-kpi-value">@Catalog.ActiveCustomersCount / @Catalog.Customers.Count</div>
+        <div class="demo-kpi-sub">Across 4 segments</div>
+    </div>
+</div>
+
+<div class="demo-card">
+    <h2 style="margin:0 0 12px;font-size:16px;">Try Asking ME.Copilot</h2>
+    <div class="demo-prompts">
+        <button type="button" class="demo-btn demo-btn-ghost" @onclick='() => AskCopilotAsync("Show me the store dashboard summary")'>
+            Show dashboard summary
+        </button>
+        <button type="button" class="demo-btn demo-btn-ghost" @onclick='() => AskCopilotAsync("Which products have low stock?")'>
+            Which products have low stock?
+        </button>
+        <button type="button" class="demo-btn demo-btn-ghost" @onclick='() => AskCopilotAsync("List processing orders")'>
+            List processing orders
+        </button>
+        <button type="button" class="demo-btn demo-btn-ghost" @onclick='() => AskCopilotAsync("خلاصه وضعیت فروشگاه و محصولات کمبود موجودی را بگو")'>
+            خلاصه وضعیت فروشگاه (فارسی)
+        </button>
+    </div>
+</div>
+
+<div class="demo-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:16px;">Recent Orders</h2>
+        <a href="orders" style="font-size:13px;color:var(--demo-accent-dark);text-decoration:none;font-weight:600;">View all &rarr;</a>
+    </div>
+    <div class="demo-table-wrap">
+        <table class="demo-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Catalog.Orders.Take(5))
+                {
+                    <tr>
+                        <td class="demo-mono">@order.OrderId</td>
+                        <td>@order.CustomerName</td>
+                        <td>@order.ItemCount</td>
+                        <td class="demo-mono">@order.Total.ToString("C2", Usd)</td>
+                        <td><span class="demo-badge @StatusBadge(order.Status)">@order.Status</span></td>
+                        <td class="demo-mono">@order.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private static readonly CultureInfo Usd = CultureInfo.GetCultureInfo("en-US");
+
+    protected override void OnInitialized()
+    {
+        var lang = CopilotState.PageContext.Language;
+        CopilotState.UpdatePageContext(
+            new CopilotPageContext(
+                Route: "/",
+                ProjectId: "demo-store",
+                ProjectName: "ME Commerce Demo",
+                EntityType: "Dashboard",
+                EntityId: null,
+                WorkspaceMode: "guided",
+                Language: lang,
+                Extra: new Dictionary<string, string> { ["PageTitle"] = "Store Dashboard" }),
+            planTier: "Pro");
+    }
+
+    private async Task AskCopilotAsync(string prompt)
+    {
+        CopilotState.Open();
+        await CopilotState.SendMessageAsync(prompt);
+    }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        "Delivered" => "demo-badge-good",
+        "Shipped" or "Processing" => "demo-badge-info",
+        "Pending" => "demo-badge-warn",
+        "Cancelled" => "demo-badge-bad",
+        _ => "demo-badge-neutral",
+    };
+}

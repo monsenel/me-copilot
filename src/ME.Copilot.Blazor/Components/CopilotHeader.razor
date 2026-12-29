@@ -1,0 +1,69 @@
+<header class="copilot-header">
+    <div class="copilot-title">
+        <span class="copilot-title-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 8V4H8" />
+                <rect width="16" height="12" x="4" y="8" rx="2" />
+                <path d="M2 14h2" />
+                <path d="M20 14h2" />
+                <path d="M15 13v2" />
+                <path d="M9 13v2" />
+            </svg>
+        </span>
+        <span dir="auto">@Strings.Title</span>
+        @if (IsFree)
+        {
+            <span class="copilot-plan-pill is-free">@Strings.BadgeFree</span>
+        }
+        else
+        {
+            <span class="copilot-plan-pill">@Strings.BadgePro</span>
+        }
+    </div>
+
+    <div class="copilot-header-actions">
+        <button type="button" class="copilot-icon-btn @(State.ShowHistory ? "is-active" : "")"
+                aria-label="@Strings.History" title="@Strings.History"
+                aria-pressed="@(State.ShowHistory ? "true" : "false")"
+                @onclick="() => State.ToggleHistoryAsync()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+            </svg>
+        </button>
+        <button type="button" class="copilot-icon-btn"
+                aria-label="@Strings.NewChat" title="@Strings.NewChat"
+                @onclick="() => State.StartNewThread()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+        </button>
+        <button type="button" class="copilot-icon-btn"
+                aria-label="@(State.Layout == CopilotLayoutMode.Compact ? Strings.Dock : Strings.Undock)"
+                title="@(State.Layout == CopilotLayoutMode.Compact ? Strings.Dock : Strings.Undock)"
+                aria-pressed="@(State.Layout == CopilotLayoutMode.Docked ? "true" : "false")"
+                @onclick="() => State.ToggleDockAsync()">
+            <span class="copilot-dock-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M15 4v16" />
+                </svg>
+            </span>
+        </button>
+        <button type="button" class="copilot-icon-btn copilot-close-btn"
+                aria-label="@Strings.Close" title="@Strings.Close"
+                @onclick="() => State.Close()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+        </button>
+    </div>
+</header>
+
+@code {
+    [Parameter] public CopilotClientState State { get; set; } = default!;
+    [Parameter] public CopilotStrings Strings { get; set; } = CopilotStrings.English;
+
+    private bool IsFree => string.Equals(State.PlanTier, "Free", StringComparison.OrdinalIgnoreCase);
+}

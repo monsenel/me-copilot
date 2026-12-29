@@ -1,0 +1,15 @@
+# Local secrets / development overrides
+**/appsettings.Development.json
+*.local.json
+.env
+.env.*
+
+# .NET build artifacts
+**/bin/
+**/obj/
+TestResults/
+*.user
+*.suo
+
+# Screenshot helper dependencies
+scripts/screenshots/node_modules/

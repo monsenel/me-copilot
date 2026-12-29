@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- TFM / Nullable / warnings-as-errors come from ../../Directory.Build.props -->
+
+  <PropertyGroup>
+    <RootNamespace>ME.Copilot.Blazor</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.28" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="8.0.33" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ME.Copilot.Contracts\ME.Copilot.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

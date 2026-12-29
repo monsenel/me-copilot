@@ -1,0 +1,98 @@
+@page "/orders"
+@inject DemoCatalogStore Catalog
+@inject CopilotClientState CopilotState
+
+<PageTitle>Orders — ME.Copilot Demo</PageTitle>
+
+<div class="demo-page-header">
+    <div>
+        <h1>Recent Orders</h1>
+        <p class="demo-page-sub">@Catalog.Orders.Count recent orders &bull; Net revenue @Catalog.TotalRevenue.ToString("C2", Usd).</p>
+    </div>
+    <button type="button" class="demo-btn demo-btn-primary" @onclick='() => AskCopilotAsync("List all recent orders")'>
+        Analyze Orders with Copilot
+    </button>
+</div>
+
+<div class="demo-card">
+    <div class="demo-toolbar">
+        <select class="demo-select" @bind="_statusFilter">
+            <option value="">All statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Processing">Processing</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+    </div>
+
+    <div class="demo-table-wrap">
+        <table class="demo-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Email</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in FilteredOrders)
+                {
+                    <tr>
+                        <td class="demo-mono"><strong>@order.OrderId</strong></td>
+                        <td>@order.CustomerName</td>
+                        <td style="color:var(--demo-muted)">@order.CustomerEmail</td>
+                        <td>@order.ItemCount</td>
+                        <td class="demo-mono">@order.Total.ToString("C2", Usd)</td>
+                        <td><span class="demo-badge @StatusBadge(order.Status)">@order.Status</span></td>
+                        <td class="demo-mono">@order.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private static readonly CultureInfo Usd = CultureInfo.GetCultureInfo("en-US");
+    private string _statusFilter = string.Empty;
+
+    private IEnumerable<DemoOrder> FilteredOrders => Catalog.Orders
+        .Where(o => string.IsNullOrWhiteSpace(_statusFilter) || o.Status == _statusFilter)
+        .OrderByDescending(o => o.OrderDate);
+
+    protected override void OnInitialized()
+    {
+        var lang = CopilotState.PageContext.Language;
+        CopilotState.UpdatePageContext(
+            new CopilotPageContext(
+                Route: "/orders",
+                ProjectId: "demo-store",
+                ProjectName: "ME Commerce Demo",
+                EntityType: "Orders",
+                EntityId: null,
+                WorkspaceMode: "guided",
+                Language: lang,
+                Extra: new Dictionary<string, string> { ["PageTitle"] = "Recent Orders" }),
+            planTier: "Pro");
+    }
+
+    private async Task AskCopilotAsync(string prompt)
+    {
+        CopilotState.Open();
+        await CopilotState.SendMessageAsync(prompt);
+    }
+
+    private static string StatusBadge(string status) => status switch
+    {
+        "Delivered" => "demo-badge-good",
+        "Shipped" or "Processing" => "demo-badge-info",
+        "Pending" => "demo-badge-warn",
+        "Cancelled" => "demo-badge-bad",
+        _ => "demo-badge-neutral",
+    };
+}

@@ -1,0 +1,113 @@
+@page "/products"
+@inject DemoCatalogStore Catalog
+@inject CopilotClientState CopilotState
+
+<PageTitle>Products — ME.Copilot Demo</PageTitle>
+
+<div class="demo-page-header">
+    <div>
+        <h1>Products Catalog</h1>
+        <p class="demo-page-sub">@Catalog.Products.Count products across 5 categories &bull; @Catalog.LowOrOutOfStockCount items need restocking.</p>
+    </div>
+    <button type="button" class="demo-btn demo-btn-primary" @onclick='() => AskCopilotAsync("Show low stock products")'>
+        Ask Copilot about Stock
+    </button>
+</div>
+
+<div class="demo-card">
+    <div class="demo-toolbar">
+        <input class="demo-input"
+               type="search"
+               placeholder="Filter by name or SKU..."
+               @bind="_search"
+               @bind:event="oninput" />
+        <select class="demo-select" @bind="_category">
+            <option value="">All categories</option>
+            @foreach (var cat in Categories)
+            {
+                <option value="@cat">@cat</option>
+            }
+        </select>
+        <select class="demo-select" @bind="_stockFilter">
+            <option value="">All stock statuses</option>
+            <option value="In Stock">In Stock</option>
+            <option value="Low Stock">Low Stock</option>
+            <option value="Out of Stock">Out of Stock</option>
+        </select>
+    </div>
+
+    <div class="demo-table-wrap">
+        <table class="demo-table">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Units</th>
+                    <th>Status</th>
+                    <th>Rating</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in FilteredProducts)
+                {
+                    <tr>
+                        <td class="demo-mono">@product.Sku</td>
+                        <td><strong>@product.Name</strong></td>
+                        <td>@product.Category</td>
+                        <td class="demo-mono">@product.Price.ToString("C2", Usd)</td>
+                        <td class="demo-mono">@product.Stock</td>
+                        <td><span class="demo-badge @StockBadge(product.Stock)">@product.StockStatus</span></td>
+                        <td>@product.Rating.ToString("0.0", CultureInfo.InvariantCulture) / 5</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private static readonly CultureInfo Usd = CultureInfo.GetCultureInfo("en-US");
+    private string _search = string.Empty;
+    private string _category = string.Empty;
+    private string _stockFilter = string.Empty;
+
+    private IEnumerable<string> Categories => Catalog.Products.Select(p => p.Category).Distinct().OrderBy(c => c);
+
+    private IEnumerable<DemoProduct> FilteredProducts => Catalog.Products
+        .Where(p => string.IsNullOrWhiteSpace(_search)
+            || p.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || p.Sku.Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .Where(p => string.IsNullOrWhiteSpace(_category) || p.Category == _category)
+        .Where(p => string.IsNullOrWhiteSpace(_stockFilter) || p.StockStatus == _stockFilter);
+
+    protected override void OnInitialized()
+    {
+        var lang = CopilotState.PageContext.Language;
+        CopilotState.UpdatePageContext(
+            new CopilotPageContext(
+                Route: "/products",
+                ProjectId: "demo-store",
+                ProjectName: "ME Commerce Demo",
+                EntityType: "ProductCatalog",
+                EntityId: null,
+                WorkspaceMode: "guided",
+                Language: lang,
+                Extra: new Dictionary<string, string> { ["PageTitle"] = "Products Catalog" }),
+            planTier: "Pro");
+    }
+
+    private async Task AskCopilotAsync(string prompt)
+    {
+        CopilotState.Open();
+        await CopilotState.SendMessageAsync(prompt);
+    }
+
+    private static string StockBadge(int stock) => stock switch
+    {
+        <= 0 => "demo-badge-bad",
+        <= 10 => "demo-badge-warn",
+        _ => "demo-badge-good",
+    };
+}

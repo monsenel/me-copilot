@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TFM / Nullable / warnings-as-errors come from ../../Directory.Build.props -->
+
+  <PropertyGroup>
+    <RootNamespace>ME.Copilot.AspNetCore</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ME.Copilot.Core\ME.Copilot.Core.csproj" />
+    <ProjectReference Include="..\ME.Copilot.Contracts\ME.Copilot.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

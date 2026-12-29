@@ -1,0 +1,116 @@
+@inherits LayoutComponentBase
+@inject CopilotClientState CopilotState
+@inject NavigationManager Navigation
+
+<div class="demo-shell" dir="@(_isPersian ? "rtl" : "ltr")">
+    <aside class="demo-sidebar">
+        <div class="demo-brand">
+            <span class="demo-brand-dot"></span>
+            <div>
+                <div class="demo-brand-title">ME Commerce</div>
+                <div class="demo-brand-sub">ME.Copilot Demo</div>
+            </div>
+        </div>
+
+        <nav class="demo-nav" aria-label="Main navigation">
+            <NavLink class="demo-nav-link" href="" Match="NavLinkMatch.All">
+                <span>@(_isPersian ? "داشبورد" : "Dashboard")</span>
+            </NavLink>
+            <NavLink class="demo-nav-link" href="products">
+                <span>@(_isPersian ? "محصولات" : "Products")</span>
+            </NavLink>
+            <NavLink class="demo-nav-link" href="orders">
+                <span>@(_isPersian ? "سفارش‌ها" : "Orders")</span>
+            </NavLink>
+            <NavLink class="demo-nav-link" href="customers">
+                <span>@(_isPersian ? "مشتریان" : "Customers")</span>
+            </NavLink>
+        </nav>
+
+        <div class="demo-sidebar-footer">
+            <div class="demo-hint-title">@(_isPersian ? "دستیار آماده است" : "Zero-Config Copilot")</div>
+            <p class="demo-hint-text">
+                @(_isPersian
+                    ? "روی آیکون کوپایلت کلیک کنید و به فارسی یا انگلیسی درباره محصولات، سفارش‌ها و مشتریان بپرسید."
+                    : "Click the Copilot button and ask in English or Persian about revenue, low-stock products, orders, or customers.")
+            </p>
+        </div>
+    </aside>
+
+    <div class="demo-main">
+        <header class="demo-topbar">
+            <div class="demo-topbar-left">
+                <span class="demo-pill">ME.Copilot</span>
+                <span class="demo-topbar-route">@CopilotState.PageContext.Route</span>
+            </div>
+            <div class="demo-topbar-actions">
+                <button type="button" class="demo-btn demo-btn-ghost" @onclick="ToggleLanguage">
+                    @(_isPersian ? "EN" : "فارسی")
+                </button>
+                <button type="button" class="demo-btn demo-btn-primary" @onclick="() => CopilotState.Toggle()">
+                    @(_isPersian ? "باز کردن کوپایلت" : "Ask Copilot")
+                </button>
+            </div>
+        </header>
+
+        <main class="demo-content">
+            @Body
+        </main>
+    </div>
+
+    <CopilotShell State="CopilotState"
+                  Strings="CurrentStrings"
+                  OnNavigate="HandleCopilotNavigate" />
+</div>
+
+@code {
+    private bool _isPersian;
+
+    private CopilotStrings CurrentStrings => _isPersian
+        ? new CopilotStrings
+        {
+            Title = "دستیار ME",
+            ToggleAria = "باز کردن کوپایلت",
+            BadgeFree = "دمو",
+            BadgePro = "Pro",
+            NewChat = "گفتگوی جدید",
+            History = "تاریخچه",
+            HistorySearch = "جست‌وجو در گفتگوها...",
+            HistoryEmpty = "هنوز گفتگویی ثبت نشده است",
+            Dock = "چسباندن به کنار صفحه",
+            Undock = "حالت پنجره شناور",
+            Close = "بستن",
+            InputPlaceholder = "سؤال خود را به فارسی یا انگلیسی بپرسید...",
+            PrivacyNote = "محافظت از اطلاعات حساس فعال است",
+            Send = "ارسال",
+            Stop = "توقف",
+            Thinking = "در حال بررسی...",
+            ProjectLabel = "فروشگاه",
+            PageDefault = "داشبورد",
+            EmptyTitle = "چطور می‌توانم کمکتان کنم؟",
+        }
+        : new CopilotStrings
+        {
+            Title = "ME Copilot",
+            ToggleAria = "Open Copilot",
+            BadgeFree = "Demo",
+            BadgePro = "Pro",
+            ProjectLabel = "Store",
+            PageDefault = "Dashboard",
+            InputPlaceholder = "Ask about revenue, products, orders, or customers...",
+            EmptyTitle = "How can I help with ME Commerce?",
+        };
+
+    private void ToggleLanguage()
+    {
+        _isPersian = !_isPersian;
+        var ctx = CopilotState.PageContext with { Language = _isPersian ? "fa" : "en" };
+        CopilotState.UpdatePageContext(ctx, planTier: "Pro");
+    }
+
+    private void HandleCopilotNavigate(string href)
+    {
+        if (!string.IsNullOrWhiteSpace(href))
+            Navigation.NavigateTo(href);
+    }
+}
